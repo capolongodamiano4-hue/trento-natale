@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mappa Trento Natale</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Layout: header, full-height map, detail sheet, filter bar. Priority = red markers, eat = navy, hidden by default. */
+:root{--bg:#f6f2e9;--surface:#fffdf8;--ink:#23201a;--muted:#6b6458;--line:#ddd4c1;--red:#b3262e;--navy:#24508a;--plum:#6a4a9c;--amber:#c47d0e;--green:#2f8a57;--blue:#1f6fe0;--land:#efe8d6;--old:#e8dcbd;--sq:#f6eed7;--street:#fffdf6;--river:#a7c8e0;--park:#cbddb4;--rail:#a89f8c;--lbl:#6f6753;--bld:#9cc3b8;--castle:#d9a79a;--f:"DM Sans",system-ui,sans-serif;--fd:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181b;--surface:#1f2428;--ink:#ecebe6;--muted:#9aa0a4;--line:#343b41;--red:#e05560;--navy:#6a9be0;--plum:#a38ad6;--amber:#e3a43a;--green:#4cb27a;--blue:#5a9bff;--land:#1b2024;--old:#262c2a;--sq:#2e3532;--street:#394249;--river:#23435d;--park:#26402e;--rail:#59626a;--lbl:#8f979c;--bld:#2f4f4a;--castle:#5b3a36;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181b;--surface:#1f2428;--ink:#ecebe6;--muted:#9aa0a4;--line:#343b41;--red:#e05560;--navy:#6a9be0;--plum:#a38ad6;--amber:#e3a43a;--green:#4cb27a;--blue:#5a9bff;--land:#1b2024;--old:#262c2a;--sq:#2e3532;--street:#394249;--river:#23435d;--park:#26402e;--rail:#59626a;--lbl:#8f979c;--bld:#2f4f4a;--castle:#5b3a36;color-scheme:dark}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:400 15px/1.4 var(--f);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+header h1{margin:0;font:700 20px/1.1 var(--fd);letter-spacing:-.01em}
+header .sub{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+</style>
+<div id="app">
+  <header>
+    <div>
+      <h1>Trento a Natale</h1>
+      <div class="sub" id="progress">Visitati 0 di 0</div>
+    </div>
+    <button class="btn" id="btnList" type="button">Elenco</button>
+  </header>
+
+  <style>
+  #mapwrap{position:relative;flex:1;min-height:0}
+  #map{position:absolute;inset:0;background:var(--land);font-family:var(--f)}
+  .leaflet-container{background:var(--land)}
+  #banner{position:absolute;z-index:500;left:10px;right:10px;top:10px;display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 12px;font-size:13px;box-shadow:0 2px 10px #0003}
+  #banner button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+  #banner[hidden]{display:none}
+  #fab{position:absolute;z-index:500;right:12px;bottom:14px;display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 12px #0005;cursor:pointer}
+  #fab i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #fff5}
+  #north{position:absolute;z-index:500;left:12px;bottom:18px;width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font:700 13px var(--f);color:var(--muted)}
+  .pin{display:grid;place-items:center;color:#fff;font:700 13px/1 var(--f);box-shadow:0 1px 5px #0007;border:2px solid #fff;box-sizing:border-box}
+  .pin b{font-weight:700}
+  .pin.p{width:36px;height:36px;border-radius:50%;background:var(--red);font-size:15px}
+  .pin.s{width:28px;height:28px;border-radius:9px;background:var(--plum);font-size:11px}
+  .pin.e{width:26px;height:26px;border-radius:6px;background:var(--navy);font-size:12px}
+  .pin.t{width:24px;height:24px;border-radius:50%;background:var(--amber);font-size:11px}
+  .pin.h{width:44px;height:26px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:11px}
+  .pin.v{background:var(--green)}.pin.v b{display:none}.pin.v::after{content:"\2713";font-size:16px}
+  .pin.h.v::after{content:none}
+  .me{position:relative;width:20px;height:20px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 1px 6px #0007;box-sizing:border-box}
+  .me::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid var(--blue);opacity:.0;animation:pulse 2s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(.4);opacity:.8}100%{transform:scale(1.2);opacity:0}}
+  .lblme{font:700 11px var(--f);color:var(--blue);background:var(--surface);padding:1px 6px;border-radius:6px;border:1px solid var(--blue);white-space:nowrap;position:absolute;left:14px;top:-22px}
+  svg text{font-family:var(--f)}
+  .land{fill:var(--land)}.old{fill:var(--old)}.sq{fill:var(--sq)}.park{fill:var(--park)}.bld{fill:var(--bld)}.castle{fill:var(--castle)}
+  .river{fill:none;stroke:var(--river);stroke-width:74;stroke-linecap:round}
+  .rail{fill:none;stroke:var(--rail);stroke-width:7;stroke-dasharray:18 10}
+  .st{fill:none;stroke:var(--street);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
+  .st.big{stroke-width:22}
+  .route{fill:none;stroke:var(--amber);stroke-width:5;stroke-dasharray:14 9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+  .lb{fill:var(--lbl);font-size:17px;font-weight:700;text-anchor:middle}
+  .lb.big{font-size:23px}
+  .lb.sm{font-size:14px;font-weight:500}
+  </style>
+  <div id="mapwrap">
+    <div id="map" aria-label="Mappa di Trento"></div>
+    <div id="banner" role="status"><span id="bannerText">Cerco la tua posizione…</span><button type="button" id="btnHome">Segna a mano</button></div>
+    <div id="north" aria-hidden="true">N</div>
+    <button id="fab" type="button"><i></i>Io sono qui</button>
+  </div>
+
+  <style>
+  #sheet{background:var(--surface);border-top:1px solid var(--line);padding:12px 16px 12px;max-height:46%;overflow:auto;box-shadow:0 -4px 14px #0002}
+  #sheet[hidden]{display:none}
+  #sheet .tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:2px 10px;margin-bottom:6px}
+  #sheet h2{margin:0 0 2px;font:700 18px/1.2 var(--fd);text-wrap:balance}
+  #sheet .where{color:var(--muted);font-size:14px;margin-bottom:8px}
+  #sheet dl{margin:0 0 10px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+  #sheet dt{color:var(--muted)}#sheet dd{margin:0}
+  .st-open{color:var(--green);font-weight:700}.st-soon{color:var(--amber);font-weight:700}.st-closed{color:var(--red);font-weight:700}.st-na{color:var(--muted)}
+  #sheet .row{display:flex;gap:8px;flex-wrap:wrap}
+  .vbtn.on{background:var(--green);border-color:var(--green);color:#fff}
+  </style>
+  <section id="sheet" hidden aria-live="polite"></section>
+
+  <style>
+  #bar{display:flex;gap:8px;overflow-x:auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);scrollbar-width:none}
+  #bar::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:40px;color:var(--muted)}
+  .chip i{width:12px;height:12px;border-radius:4px;background:var(--line)}
+  .chip[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+  .chip[data-k="see"][aria-pressed="true"] i{background:var(--plum)}
+  .chip[data-k="train"][aria-pressed="true"] i{background:var(--amber)}
+  .chip[data-k="eat"][aria-pressed="true"] i{background:var(--navy)}
+  .chip[data-k="hideV"][aria-pressed="true"] i{background:var(--green)}
+  </style>
+  <nav id="bar" aria-label="Filtri mappa">
+    <button class="chip" type="button" data-k="eat" aria-pressed="false"><i></i>Mangiare</button>
+    <button class="chip" type="button" data-k="see" aria-pressed="true"><i></i>Da vedere</button>
+    <button class="chip" type="button" data-k="train" aria-pressed="true"><i></i>Trenino</button>
+    <button class="chip" type="button" data-k="hideV" aria-pressed="false"><i></i>Nascondi visitati</button>
+  </nav>
+</div>
+
+<style>
+#list{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#list[hidden]{display:none}
+#list .top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+#list .top h2{margin:0;font:700 18px var(--fd)}
+#listBody{overflow:auto;padding:4px 16px calc(24px + env(safe-area-inset-bottom))}
+#listBody h3{font:700 13px var(--f);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 6px}
+.item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.item .chk{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:20px;color:#fff;cursor:pointer;display:grid;place-items:center}
+.item .chk.on{background:var(--green);border-color:var(--green)}
+.item .nm{background:none;border:0;text-align:left;padding:0;cursor:pointer;font-weight:700;font-size:15px;line-height:1.25}
+.item .meta{font-size:13px;color:var(--muted)}
+.item .dist{font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.item.done .nm{text-decoration:line-through;color:var(--muted)}
+</style>
+<div id="list" hidden>
+  <div class="top"><h2>Elenco per distanza</h2><button class="btn" type="button" id="btnListClose">Mappa</button></div>
+  <div id="listBody"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+"use strict";
+var MPP=0.9, WALK=75, DETOUR=1.25;           /* metri per pixel della mappa, m/min, fattore percorso */
+var HOME={x:848,y:1160};                      /* origine predefinita delle distanze: Piazza Duomo */
+var $=function(s){return document.querySelector(s)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- orari ---------- */
+function inR(d,a,b){return d.ymd>=a&&d.ymd<=b}
+var wk=function(d){return d.dow===0||d.dow===6};
+var S={
+ market:function(d){if(!inR(d,"2026-11-20","2027-01-06"))return "";if(d.key==="12-25")return "16:00-20:00";if(d.key==="12-24"||d.key==="12-31"||d.key==="01-06")return "10:00-18:00";return "10:00-20:00"},
+ rink:function(d){if(!inR(d,"2026-11-20","2027-01-10"))return "";var sp=["12-07","12-08","12-24","12-25","12-26","12-31","01-01","01-05","01-06"];return (wk(d)||sp.indexOf(d.key)>=0)?"10:00-23:00":"10:00-20:00"},
+ village:function(d){if(!inR(d,"2026-11-21","2027-01-06")||d.key==="12-25")return "";var sp=["12-08","12-26","01-01","01-06"];return (wk(d)||sp.indexOf(d.key)>=0)?"10:00-19:00":"15:00-19:00"},
+ garden:function(d){return inR(d,"2026-11-21","2027-01-06")?"10:00-22:00":""},
+ vol:function(d){if(!inR(d,"2026-11-28","2027-01-06")||d.key==="12-25")return "";return (d.key==="12-24"||d.key==="12-31")?"10:00-18:00":"10:00-19:00"},
+ vantini:function(d){if(!inR(d,"2026-11-21","2027-01-06"))return "";if(wk(d))return "10:00-13:00,14:30-18:30";if(d.dow===1&&d.key!=="12-07")return "";return "14:30-18:30"},
+ fila:function(d){return (inR(d,"2026-12-03","2027-01-06")&&d.key!=="12-25")?"09:30-12:30,14:30-18:30":""},
+ castle:function(d){return inR(d,"2026-11-20","2027-01-06")?"09:00-20:00":""},
+ train:function(d){return inR(d,"2026-11-21","2027-01-06")?"09:00-20:00":""}
+};
+function HM(s){var a=s.split(":");return (+a[0])*60+(+a[1])}
+function fmt(m){var h=Math.floor(m/60),mm=m%60;return h+(mm?":"+(mm<10?"0":"")+mm:":00")}
+function dayInfo(now){
+ var f=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now),o={};
+ f.forEach(function(p){o[p.type]=p.value});
+ return {ymd:o.year+"-"+o.month+"-"+o.day,key:o.month+"-"+o.day,dow:new Date(Date.UTC(+o.year,+o.month-1,+o.day)).getUTCDay(),min:(+o.hour)*60+(+o.minute)};
+}
+function statusOf(p){
+ if(!p.s)return {t:"Orari non indicati sul pieghevole",k:"na"};
+ var d=dayInfo(new Date()),r=S[p.s](d);
+ if(r==="")return {t:"Chiuso oggi",k:"closed"};
+ var rg=r.split(",").map(function(x){return x.split("-").map(HM)});
+ for(var i=0;i<rg.length;i++){if(d.min>=rg[i][0]&&d.min<rg[i][1])return {t:"Aperto fino alle "+fmt(rg[i][1]),k:"open"}}
+ for(var j=0;j<rg.length;j++){if(d.min<rg[j][0])return {t:"Apre alle "+fmt(rg[j][0]),k:"soon"}}
+ return {t:"Chiuso, riapre domani",k:"closed"};
+}
+
+/* ---------- dati (numeri = quelli del pieghevole) ---------- */
+var P=[
+ {id:"p1",n:1,cat:"p",name:"Albero di Natale, photomapping e presepe in legno",where:"Piazza Duomo e Piazza d’Arogno",x:848,y:1128,hrs:"Orari non indicati",note:"Albero, proiezioni luminose sulle facciate (photomapping) e presepe in legno."},
+ {id:"p2",n:2,cat:"p",name:"Mercatino di Natale, Piazza Fiera",where:"Piazza Fiera",x:1085,y:1428,s:"market",hrs:"Tutti i giorni 10–20, fino al 6/1. Cucina tipica fino alle 21 ven, sab e 7/12. 24, 31/12 e 6/1 chiude alle 18.",note:"Casette 1–58, cucina tipica nelle 45–58. Punto info e servizi nella piazza."},
+ {id:"p3",n:3,cat:"p",name:"Mercatino di Natale, Piazza Mostra",where:"Piazza Mostra, vicino al Castello",x:1168,y:640,s:"market",hrs:"Tutti i giorni 10–20, fino al 6/1. Cucina tipica fino alle 21 ven, sab e 7/12.",note:"Casette 59–75, cucina tipica nelle 72–75: tortèl de patate (72), focacce e vino (73), Rifugio Cauriol (74), Vallagarina km 0 (75). Il Giardino Magico è a due passi."},
+ {id:"p4",n:4,cat:"p",name:"Pista di pattinaggio e giostra",where:"Piazza Cesare Battisti",x:1000,y:898,s:"rink",hrs:"Lun–ven 10–20. Sab, dom e 7–8/12 10–23. Fino al 10/1. 10 € all’ora.",note:"Pista sul ghiaccio e giostra in pieno centro."},
+ {id:"p5",n:5,cat:"p",name:"Villaggio incantato e ruota panoramica",where:"Piazza Dante, davanti alla stazione",x:748,y:650,s:"village",hrs:"Lun–ven 15–19. Sab, dom e 8/12 10–19. Chiuso 25/12.",note:"Il mondo di Babbo Natale, laboratori, giochi e ruota panoramica."},
+ {id:"p6",n:6,cat:"p",name:"Il Giardino Magico",where:"Giardino San Marco, ingressi da Via S. Marco e Via L. Marchetti",x:1205,y:878,s:"garden",hrs:"Tutti i giorni 10–22, fino al 6/1.",note:"Labirinto e renne luminose. Le luci rendono meglio dopo il tramonto."},
+ {id:"p7",n:7,cat:"p",name:"Mercatino del volontariato e della solidarietà",where:"Via Giuseppe Garibaldi",x:958,y:1118,s:"vol",hrs:"Tutti i giorni 10–19, dal 28/11. Chiuso 25/12. 24 e 31/12 chiude alle 18.",note:""},
+ {id:"p8",n:8,cat:"p",name:"Mostra presepi «Sia Pace in Terra»",where:"Cappella Vantini, Via delle Orne",x:880,y:938,s:"vantini",hrs:"Sab e dom 10–13 e 14:30–18:30. Mar–ven e 7/12 14:30–18:30. Lunedì chiuso.",note:""},
+ {id:"p9",n:9,cat:"p",name:"Mostra filatelica e presepe illuminato",where:"Sala Thun, Torre Mirana e Cortile di Palazzo Thun, Via Belenzani",x:822,y:882,s:"fila",hrs:"Tutti i giorni 9:30–12:30 e 14:30–18:30, dal 3/12.",note:""},
+ {id:"p10",n:10,cat:"p",name:"La Piazza delle Storie",where:"Piazza Santa Maria Maggiore",x:655,y:985,hrs:"Orari non indicati",note:"Installazioni luminose, eventi e leggende trentine."},
+ {id:"p12",n:12,cat:"p",name:"Il Giardino di Natale",where:"Castello del Buonconsiglio",x:1340,y:612,s:"castle",hrs:"Tutti i giorni 9–20, fino al 6/1.",note:""},
+
+ {id:"s11",n:11,cat:"s",name:"Albero di Natale, Le Albere",where:"Piazza delle Donne Lavoratrici, quartiere Le Albere (vicino al MUSE)",x:270,y:1832,hrs:"Orari non indicati",note:"Fuori dal centro, oltre la ferrovia e l’Adige."},
+ {id:"s13",n:13,cat:"s",name:"Enoteca Provinciale del Trentino",where:"Palazzo Roccabruna",x:972,y:1295,hrs:"Orari non indicati",note:"Vini del Trentino."},
+ {id:"s14",n:14,cat:"s",name:"Natale a teatro, Teatro Sociale",where:"Piazza Cesare Battisti",x:945,y:893,hrs:"Date e orari non indicati",note:"Programma natalizio del teatro."},
+ {id:"s15",n:15,cat:"s",name:"Natale a teatro, Teatro Auditorium Santa Chiara",where:"Teatro Auditorium",x:1100,y:1555,hrs:"Date e orari non indicati",note:"Programma natalizio del teatro."},
+ {id:"sd",g:"Du",cat:"s",name:"Duomo, Torre Civica e Museo Diocesano",where:"Piazza Duomo",x:845,y:1195,hrs:"Orari non indicati",note:"Cattedrale di San Vigilio."},
+ {id:"ss",g:"SA",cat:"s",name:"SASS, Spazio Archeologico Sotterraneo",where:"Piazza Cesare Battisti",x:1003,y:850,hrs:"Orari non indicati",note:"Area archeologica sotto la città."},
+ {id:"st",g:"TV",cat:"s",name:"Torre Verde",where:"Piazza R. Sanzio",x:1100,y:500,hrs:"",note:"Torre medievale vicino a Piazza Mostra."},
+ {id:"sm",g:"MU",cat:"s",name:"MUSE, Museo delle Scienze",where:"Corso del Lavoro e della Scienza",x:245,y:1762,hrs:"Orari non indicati",note:"Vicino all’albero di Le Albere."},
+ {id:"sf",g:"FU",cat:"s",name:"Funivia Trento–Sardagna",where:"Oltre l’Adige, a ovest",x:352,y:888,hrs:"Orari non indicati",note:"Cabinovia con vista sulla città."},
+
+ {id:"trenino",vid:"trenino",g:"T",cat:"t",name:"Trenino di Natale, fermata Piazza Dante",where:"Fermata Piazza Dante",x:822,y:540,s:"train",hrs:"Tutti i giorni 9–20, un treno ogni 20 minuti. Biglietto a bordo: 4 € (2 € dai 3 ai 12 anni).",note:"Fermate: Piazza Dante, Via Belenzani, Via Travai, Piazza Fiera, Via San Pietro. Accessibile anche a persone con mobilità ridotta."},
+ {id:"trenino2",vid:"trenino",g:"T",cat:"t",name:"Trenino di Natale, fermata Via Belenzani",where:"Fermata Via Belenzani (vicino a Via Roma)",x:775,y:838,s:"train",hrs:"Tutti i giorni 9–20, un treno ogni 20 minuti. Biglietto a bordo: 4 € (2 € dai 3 ai 12 anni).",note:"Fermate: Piazza Dante, Via Belenzani, Via Travai, Piazza Fiera, Via San Pietro."},
+ {id:"trenino3",vid:"trenino",g:"T",cat:"t",name:"Trenino di Natale, fermata Via Travai",where:"Fermata Via Travai",x:832,y:1500,s:"train",hrs:"Tutti i giorni 9–20, un treno ogni 20 minuti. Biglietto a bordo: 4 € (2 € dai 3 ai 12 anni).",note:"Fermate: Piazza Dante, Via Belenzani, Via Travai, Piazza Fiera, Via San Pietro."},
+ {id:"trenino4",vid:"trenino",g:"T",cat:"t",name:"Trenino di Natale, fermata Piazza Fiera",where:"Fermata Piazza Fiera",x:1020,y:1470,s:"train",hrs:"Tutti i giorni 9–20, un treno ogni 20 minuti. Biglietto a bordo: 4 € (2 € dai 3 ai 12 anni).",note:"Fermate: Piazza Dante, Via Belenzani, Via Travai, Piazza Fiera, Via San Pietro."},
+ {id:"trenino5",vid:"trenino",g:"T",cat:"t",name:"Trenino di Natale, fermata Via San Pietro",where:"Fermata Via San Pietro (verso Giardino San Marco)",x:1060,y:850,s:"train",hrs:"Tutti i giorni 9–20, un treno ogni 20 minuti. Biglietto a bordo: 4 € (2 € dai 3 ai 12 anni).",note:"Fermate: Piazza Dante, Via Belenzani, Via Travai, Piazza Fiera, Via San Pietro."}
+];
+var EAT=[
+ [1,"Al Vò","Vicolo del Vò, 11","0461985374",1050,718],[2,"Antica Trattoria Due Mori","Via San Marco, 11","0461984251",1105,757],
+ [3,"Antico Pozzo","Vicolo della Sat, 6","0461262943",968,765],[4,"Augurio","Via Dietro le Mura B, 16","0461090443",1252,1065],
+ [5,"Bierhaus Trento","Via degli Orti, 20","0461086770",955,1405],[6,"Bottega Moderna Bistrot","Via Calepina, 4","3761294834",943,1235],
+ [7,"Bouganville","Via Francesco Petrarca, 1/4","0461236666",1060,402],[8,"Ca’ dei Gobj","Via del Simonino, 14","04611220246",993,980],
+ [9,"Caprizza","Via Roma, 50","0461521781",735,895],[10,"Caffè Benvenuti","Via Rodolfo Belenzani, 12","",785,907],
+ [11,"El Merican","Via Torre Verde, 50","0461983010",1050,665],[12,"Everest","Corso degli Alpini, 16 (a nord, fuori mappa)","0461825300",558,402],
+ [13,"Forno Urbano","Via Gianantonio Manci, 20","0461439077",877,870],[14,"Forsterbräu Trento","Via Oss Mazzurana, 38","0461235590",890,972],
+ [15,"Il Posto di Ste","Via Malpaga, 20","0461437438",960,998],[16,"Loto","Via Gocciadoro, 62 (a sud, fuori mappa)","0461917190",1160,1868],
+ [17,"Orso Grigio","Via degli Orti, 19","0461984400",915,1345],[18,"Osteria a Le Due Spade","Via Don Rizzi, 11","0461234343",760,1170],
+ [19,"Roccaforte Trentina","Piazza Giovanni Battista Garzetti, 20","0461525553",1062,1275],[20,"Scrigno del Duomo","Piazza Duomo, 29","0461220030",775,1142],
+ [21,"Tipico","Via Calepina, 28","04611975804",1112,1192]
+];
+EAT.forEach(function(e){P.push({id:"e"+e[0],n:e[0],cat:"e",name:e[1],where:e[2],tel:e[3],x:e[4],y:e[5],hrs:"Orari non indicati",note:"Dal pieghevole «Gusta il Natale a Trento»."})});
+var CATLBL={p:"Mercatini e giochi",s:"Da vedere",t:"Trenino di Natale",e:"Mangiare"};
+var CATCOL={p:"var(--red)",s:"var(--plum)",t:"var(--amber)",e:"var(--navy)"};
+
+/* ---------- stato ---------- */
+var visited=new Set(LS.get("tn-visited",[]));
+var ui=Object.assign({see:true,train:true,eat:false,hideV:false},LS.get("tn-ui",{}));
+var pos=null,live=false,placing=false,openId=null,firstFix=true;
+function vid(p){return p.vid||p.id}
+function isV(p){return visited.has(vid(p))}
+
+/* ---------- mappa ---------- */
+var map=L.map("map",{crs:L.CRS.Simple,minZoom:-2,maxZoom:1.5,zoomSnap:0.25,zoomDelta:0.5,zoomControl:false,attributionControl:false});
+function LL(x,y){return L.latLng(-y,x)}
+var BOUNDS=L.latLngBounds(LL(0,1900),LL(1500,0));
+map.setMaxBounds(L.latLngBounds(LL(-200,2100),LL(1700,-200)));
+var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1900" preserveAspectRatio="none">'
++'<rect class="land" width="1500" height="1900"/>'
++'<path class="river" d="M345 330 C330 520 300 700 290 820 S240 1100 215 1260 S120 1560 100 1700 S70 1850 60 1900"/>'
++'<path class="rail" d="M470 1900 L520 1330 L560 1000 L610 720 L670 440 L700 320"/>'
++'<polygon class="old" points="598,885 700,860 830,850 1060,800 1190,745 1300,780 1310,950 1250,1150 1130,1200 1030,1395 850,1372 690,1335 640,1180"/>'
++'<rect class="park" x="668" y="548" width="165" height="225" rx="22"/>'
++'<rect class="park" x="1165" y="835" width="100" height="72" rx="14"/>'
++'<ellipse class="park" cx="1325" cy="1085" rx="52" ry="38"/>'
++'<rect class="park" x="150" y="1770" width="120" height="120" rx="16"/>'
++'<g class="st big"><path d="M1010 1490 L1170 1880"/><path d="M1005 1492 L1460 1505"/><path d="M600 888 L700 868 L835 850"/></g>'
++'<g class="st"><path d="M800 800 L835 1110"/><path d="M835 850 L990 818 L1130 790 L1250 765"/><path d="M825 560 L822 800"/><path d="M850 800 L1100 520"/>'
++'<path d="M790 1215 L960 1200 L1130 1175 L1245 1150"/><path d="M400 1280 L640 1260 L790 1225"/><path d="M598 890 L640 1180 L650 1350 L700 1500"/>'
++'<path d="M700 1500 L1000 1478"/><path d="M940 925 L890 1085"/><path d="M930 1240 L1030 1390"/><path d="M850 1372 L1030 1395"/>'
++'<path d="M1000 1400 L1140 1395 L1250 1150"/><path d="M1005 1490 L1020 1700"/><path d="M815 975 L930 985"/><path d="M915 940 L1000 925"/>'
++'<path d="M820 1250 L835 1390"/><path d="M900 1130 L1000 1110"/><path d="M1190 740 L1190 630"/><path d="M1060 800 L1060 1000 L1130 1010 L1245 1135"/></g>'
++'<rect class="sq" x="790" y="1120" width="130" height="62" rx="10"/><rect class="sq" x="1000" y="1398" width="175" height="80" rx="10"/>'
++'<rect class="sq" x="1100" y="590" width="110" height="95" rx="10"/><rect class="sq" x="965" y="862" width="72" height="72" rx="10"/>'
++'<rect class="bld" x="805" y="1182" width="150" height="62" rx="6"/><rect class="bld" x="585" y="498" width="100" height="50" rx="6"/>'
++'<rect class="castle" x="1245" y="545" width="170" height="95" rx="6"/><rect class="bld" x="240" y="1700" width="120" height="48" rx="6"/>'
++'<path class="route" d="M708 512 L830 548 L822 800 L598 888 L612 1200 L650 1400 L690 1500 L990 1478 L1003 1400 L1130 1395 L1250 1150 L1310 950 L1300 780 L1195 742 L1190 640 L1140 625"/>'
++'<path class="route" d="M1195 742 L1065 800 L1050 1000 L1130 1010 L1245 1130"/>'
++'<text class="lb big" x="150" y="1020" transform="rotate(-80 150 1020)">ADIGE</text>'
++'<text class="lb" x="690" y="478">Stazione FS</text><text class="lb sm" x="760" y="760">Piazza Dante</text>'
++'<text class="lb" x="1330" y="668">Castello del Buonconsiglio</text><text class="lb" x="880" y="1268">Duomo</text>'
++'<text class="lb" x="1090" y="1510">Piazza Fiera</text><text class="lb" x="1155" y="702">Piazza Mostra</text>'
++'<text class="lb sm" x="1215" y="925">Giardino S. Marco</text><text class="lb" x="300" y="1695">MUSE</text>'
++'<text class="lb sm" x="760" y="843" transform="rotate(-8 760 843)">Via Roma</text>'
++'<text class="lb sm" x="1000" y="808" transform="rotate(-6 1000 808)">Via Manci</text><text class="lb sm" x="1180" y="772" transform="rotate(-8 1180 772)">Via S. Marco</text>'
++'<text class="lb sm" x="812" y="960" transform="rotate(80 812 960)">Via Belenzani</text><text class="lb sm" x="1040" y="1182" transform="rotate(-6 1040 1182)">Via Calepina</text>'
++'<text class="lb sm" x="925" y="1030" transform="rotate(75 925 1030)">Via Oss Mazzurana</text><text class="lb sm" x="860" y="1488">Via del Travai</text>'
++'<text class="lb sm" x="1015" y="1418" transform="rotate(-2 1015 1418)">Via Dietro le Mura</text><text class="lb sm" x="610" y="1270" transform="rotate(-6 610 1270)">Via G. Verdi</text>'
++'<text class="lb sm" x="960" y="722" transform="rotate(-38 960 722)">Via Torre Verde</text><text class="lb sm" x="1330" y="1500">Via S. G. Bosco</text>'
++'<text class="lb sm" x="1150" y="1710" transform="rotate(68 1150 1710)">Corso 3 Novembre</text>'
++'</svg>';
+var svgEl=document.importNode(new DOMParser().parseFromString(svg,"image/svg+xml").documentElement,true);
+L.svgOverlay(svgEl,BOUNDS,{interactive:false}).addTo(map);
+
+function iconFor(p){
+ var sz=p.cat==="p"?36:p.cat==="s"?28:p.cat==="e"?26:24;
+ var lbl=p.n!=null?String(p.n):(p.g||"");
+ return L.divIcon({className:"",html:'<div class="pin '+p.cat+(isV(p)?" v":"")+'"><b>'+lbl+"</b></div>",iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+}
+P.forEach(function(p){
+ p.m=L.marker(LL(p.x,p.y),{icon:iconFor(p),keyboard:true,title:p.name,zIndexOffset:p.cat==="p"?600:p.cat==="s"?300:p.cat==="t"?0:100});
+ p.m.on("click",function(){openSheet(p)});
+});
+var meM=null,accC=null;
+
+function shown(p){
+ if(ui.hideV&&isV(p))return false;
+ if(p.cat==="p")return true;
+ if(p.cat==="s")return ui.see;
+ if(p.cat==="t")return ui.train;
+ return ui.eat;
+}
+function refreshMarkers(){P.forEach(function(p){p.m.setIcon(iconFor(p));var on=shown(p),has=map.hasLayer(p.m);if(on&&!has)p.m.addTo(map);if(!on&&has)map.removeLayer(p.m)})}
+
+/* ---------- distanze ---------- */
+function origin(){return pos||HOME}
+function distM(p){var o=origin();return Math.hypot(p.x-o.x,p.y-o.y)*MPP}
+function distTxt(p){var d=distM(p),w=Math.max(1,Math.round(d*DETOUR/WALK));return "circa "+(d<1000?Math.round(d/10)*10+" m":(d/1000).toFixed(1).replace(".",",")+" km")+", "+w+" min a piedi"}
+function fromLbl(){return pos?(live?"da te":"dal punto segnato"):"dal Duomo"}
+
+/* ---------- progresso ---------- */
+function progress(){
+ var all={},done=0,tot=0;
+ P.forEach(function(p){if(p.cat==="e")return;var k=vid(p);if(all[k])return;all[k]=1;tot++;if(visited.has(k))done++});
+ var eat=P.filter(function(p){return p.cat==="e"&&isV(p)}).length;
+ $("#progress").textContent="Visitati "+done+" di "+tot+(eat?" · Locali provati "+eat:"")+" · salvato su questo dispositivo";
+}
+
+/* ---------- scheda ---------- */
+function openSheet(p){
+ openId=p.id;var sh=$("#sheet");sh.hidden=false;sh.textContent="";
+ var tag=el("span","tag",CATLBL[p.cat]+(p.n!=null?" · n. "+p.n:""));tag.style.background=CATCOL[p.cat];sh.appendChild(tag);
+ sh.appendChild(el("h2",null,p.name));sh.appendChild(el("div","where",p.where));
+ var dl=el("dl");
+ function row(a,b,c){dl.appendChild(el("dt",null,a));var dd=el("dd",c||null,b);dl.appendChild(dd);return dd}
+ var st=statusOf(p);if(p.s)row("Ora",st.t,"st-"+st.k);
+ if(p.hrs)row("Orari",p.hrs);
+ row("Distanza",distTxt(p)+" "+fromLbl());
+ if(p.note)row("Note",p.note);
+ if(p.cat==="e"){var dd=row("Telefono","");if(p.tel){var pretty=p.tel.replace(/^(0\d{3})(\d+)$/,"$1 $2");var a=el("a",null,pretty);a.href="tel:+39"+p.tel;a.style.color="var(--blue)";dd.appendChild(a)}else dd.textContent="Non indicato sul pieghevole"}
+ sh.appendChild(dl);
+ var r=el("div","row");
+ var vb=el("button","btn vbtn"+(isV(p)?" on":""),isV(p)?(p.cat==="e"?"Provato, tocca per annullare":"Visitato, tocca per annullare"):(p.cat==="e"?"Segna come provato":"Segna come visitato"));vb.type="button";
+ vb.onclick=function(){toggleV(p)};r.appendChild(vb);
+ var cb=el("button","btn","Chiudi");cb.type="button";cb.onclick=closeSheet;r.appendChild(cb);
+ sh.appendChild(r);
+ setTimeout(function(){map.invalidateSize({pan:false});map.panTo(LL(p.x,p.y),{animate:true})},30);
+}
+function closeSheet(){openId=null;$("#sheet").hidden=true;setTimeout(function(){map.invalidateSize({pan:false})},30)}
+var dbc=null,synced=false,firstSnap=true;
+function setV(k){
+ var on=!visited.has(k);if(on)visited.add(k);else visited.delete(k);
+ LS.set("tn-visited",Array.from(visited));
+ if(dbc){try{var d=dbc.doc(k);var r=on?d.set({v:1,t:Date.now()}):d.delete();if(r&&r.catch)r.catch(function(){})}catch(e){}}
+}
+function toggleV(p){setV(vid(p));renderAll();if(openId){var q=P.filter(function(x){return x.id===openId})[0];if(q)openSheet(q)}}
+function renderAll(){refreshMarkers();progress();if(!$("#list").hidden)renderList()}
+
+/* ---------- elenco ---------- */
+function renderList(){
+ var b=$("#listBody");b.textContent="";
+ ["p","s","t","e"].forEach(function(c){
+  if(c==="e"&&!ui.eat)return;if(c==="s"&&!ui.see)return;if(c==="t"&&!ui.train)return;
+  var arr=P.filter(function(p){return p.cat===c&&!(ui.hideV&&isV(p))});
+  if(c==="t"){var seen={};arr=arr.filter(function(p){if(seen[vid(p)])return false;seen[vid(p)]=1;return true});
+   arr=[{id:"trenino",vid:"trenino",cat:"t",name:"Trenino di Natale",where:"5 fermate, un treno ogni 20 minuti",x:822,y:540,s:"train",_t:1}]}
+  arr.sort(function(a,b2){return distM(a)-distM(b2)});
+  if(!arr.length)return;
+  b.appendChild(el("h3",null,CATLBL[c]));
+  arr.forEach(function(p){
+   var it=el("div","item"+(isV(p)?" done":""));
+   var ck=el("button","chk"+(isV(p)?" on":""),isV(p)?"✓":"");ck.type="button";ck.setAttribute("aria-label",(isV(p)?"Rimuovi visitato: ":"Segna visitato: ")+p.name);
+   ck.onclick=function(){setV(vid(p));renderAll()};
+   var mid=el("div");var nm=el("button","nm",(p.n!=null?p.n+". ":"")+p.name);nm.type="button";
+   nm.onclick=function(){$("#list").hidden=true;setTimeout(function(){map.invalidateSize();var real=p._t?P.filter(function(x){return x.id==="trenino"})[0]:p;if(!map.hasLayer(real.m)&&shown(real))real.m.addTo(map);map.setView(LL(real.x,real.y),0.25);openSheet(real)},40)};
+   mid.appendChild(nm);
+   var meta=p.s?statusOf(p):null;
+   var m2=el("div","meta",meta?meta.t:p.where);mid.appendChild(m2);
+   it.appendChild(ck);it.appendChild(mid);
+   var d=distM(p);it.appendChild(el("div","dist",d<1000?Math.round(d/10)*10+" m":(d/1000).toFixed(1).replace(".",",")+" km"));
+   b.appendChild(it);
+  });
+ });
+}
+
+/* ---------- posizione ---------- */
+function ll2px(lat,lon){return {x:835+(lon-11.1213)*85770,y:1160-(lat-46.0670)*123550}}
+function banner(t,showHome){$("#bannerText").textContent=t;$("#btnHome").style.display=showHome?"":"none"}
+function setPos(x,y,acc,isLive){
+ pos={x:x,y:y};live=isLive;
+ var ll=LL(x,y);
+ if(!meM){
+  meM=L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="me"><span class="lblme">Io sono qui</span></div>',iconSize:[20,20],iconAnchor:[10,10]}),zIndexOffset:2000,draggable:!isLive,keyboard:false}).addTo(map);
+  meM.on("dragend",function(){var q=meM.getLatLng();pos={x:q.lng,y:-q.lat};live=false;banner("Posizione segnata a mano",true);renderAll();if(openId){var o=P.filter(function(z){return z.id===openId})[0];if(o)openSheet(o)}});
+ }else{meM.setLatLng(ll);if(meM.dragging){if(isLive)meM.dragging.disable();else meM.dragging.enable()}}
+ if(acc&&isLive){var r=Math.max(acc/MPP,6);if(!accC)accC=L.circle(ll,{radius:r,color:"#1f6fe0",weight:1,fillOpacity:.12,interactive:false}).addTo(map);else{accC.setLatLng(ll);accC.setRadius(r)}}
+ else if(accC){map.removeLayer(accC);accC=null}
+ renderAll();
+}
+function inBox(x,y){return x>-150&&x<1650&&y>-150&&y<2050}
+function onPos(g){
+ var q=ll2px(g.coords.latitude,g.coords.longitude);
+ if(!inBox(q.x,q.y)){live=false;banner("Sei fuori dalla zona della mappa (Trento centro).",true);return}
+ var wasLive=live;setPos(q.x,q.y,g.coords.accuracy,true);placing=false;
+ banner("Posizione live, precisione circa "+Math.round(g.coords.accuracy)+" m",false);
+ if(firstFix||!wasLive){firstFix=false;map.flyTo(LL(q.x,q.y),Math.max(map.getZoom(),0),{duration:.8})}
+}
+function onErr(e){
+ if(live)return;
+ banner((e&&e.code===1?"Permesso di posizione negato: in Safari tocca aA, poi Impostazioni sito web, Posizione, Consenti. ":"Posizione non disponibile. ")+"Oppure segna il punto a mano.",true);
+}
+var watchId=null;
+function startGeo(){
+ if(watchId!=null)return;
+ if(!("geolocation" in navigator)){onErr({code:0});return}
+ try{watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:4000,timeout:25000})}catch(e){onErr({code:1})}
+}
+function locate(){
+ if(live&&pos){map.flyTo(LL(pos.x,pos.y),Math.max(map.getZoom(),0.25),{duration:.6});return}
+ if(watchId!=null){try{navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null}
+ startGeo();
+ if(!live){placing=true;banner("Tocca la mappa nel punto in cui ti trovi.",true);if(pos)map.flyTo(LL(pos.x,pos.y),Math.max(map.getZoom(),0.25),{duration:.6})}
+}
+map.on("click",function(e){
+ if(openId&&!placing){closeSheet();return}
+ if(placing&&!live){placing=false;setPos(e.latlng.lng,-e.latlng.lat,0,false);banner("Posizione segnata a mano. Trascina il punto blu per correggerla.",true)}
+});
+$("#btnHome").onclick=function(){placing=true;banner("Tocca la mappa nel punto in cui ti trovi.",true)};
+$("#fab").onclick=locate;
+
+/* ---------- controlli ---------- */
+Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(c){
+ var k=c.getAttribute("data-k");c.setAttribute("aria-pressed",ui[k]?"true":"false");
+ c.onclick=function(){ui[k]=!ui[k];c.setAttribute("aria-pressed",ui[k]?"true":"false");LS.set("tn-ui",ui);renderAll()};
+});
+$("#btnList").onclick=function(){renderList();$("#list").hidden=false};
+$("#btnListClose").onclick=function(){$("#list").hidden=true;setTimeout(function(){map.invalidateSize()},30)};
+window.addEventListener("resize",function(){map.invalidateSize({pan:false})});
+setInterval(function(){if(openId){var o=P.filter(function(z){return z.id===openId})[0];if(o&&!$("#sheet").hidden){/* aggiorna stato orari */}}},60000);
+
+/* ---------- avvio ---------- */
+refreshMarkers();progress();
+setTimeout(function(){
+ map.invalidateSize();
+ map.fitBounds(L.latLngBounds(LL(560,1560),LL(1360,480)),{animate:false});
+ startGeo();
+},60);
+})();
+</script>
+</body>
+</html>

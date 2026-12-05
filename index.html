@@ -14,45 +14,54 @@
 :root{--bg:#f6f2e9;--surface:#fffdf8;--ink:#23201a;--muted:#6b6458;--line:#ddd4c1;--red:#b3262e;--navy:#24508a;--plum:#6a4a9c;--amber:#c47d0e;--green:#2f8a57;--blue:#1f6fe0;--land:#efe8d6;--old:#e8dcbd;--sq:#f6eed7;--street:#fffdf6;--river:#a7c8e0;--park:#cbddb4;--rail:#a89f8c;--lbl:#6f6753;--bld:#9cc3b8;--castle:#d9a79a;--f:"DM Sans",system-ui,sans-serif;--fd:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181b;--surface:#1f2428;--ink:#ecebe6;--muted:#9aa0a4;--line:#343b41;--red:#e05560;--navy:#6a9be0;--plum:#a38ad6;--amber:#e3a43a;--green:#4cb27a;--blue:#5a9bff;--land:#1b2024;--old:#262c2a;--sq:#2e3532;--street:#394249;--river:#23435d;--park:#26402e;--rail:#59626a;--lbl:#8f979c;--bld:#2f4f4a;--castle:#5b3a36;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#15181b;--surface:#1f2428;--ink:#ecebe6;--muted:#9aa0a4;--line:#343b41;--red:#e05560;--navy:#6a9be0;--plum:#a38ad6;--amber:#e3a43a;--green:#4cb27a;--blue:#5a9bff;--land:#1b2024;--old:#262c2a;--sq:#2e3532;--street:#394249;--river:#23435d;--park:#26402e;--rail:#59626a;--lbl:#8f979c;--bld:#2f4f4a;--castle:#5b3a36;color-scheme:dark}
-html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:400 15px/1.4 var(--f);-webkit-text-size-adjust:100%}
-button{font:inherit;color:inherit}button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+html,body{height:100%;margin:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}body{background:var(--bg);color:var(--ink);font:400 15px/1.4 var(--f);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
 header h1{margin:0;font:700 20px/1.1 var(--fd);letter-spacing:-.01em}
 header .sub{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;cursor:pointer;min-height:44px}
 .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+header{position:relative;border-bottom:0}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:repeating-linear-gradient(90deg,var(--red) 0 14px,var(--green) 14px 28px,var(--amber) 28px 42px)}
+.names{display:inline-flex;align-items:center;gap:5px}
+.names svg{width:11px;height:11px;fill:var(--red)}
 </style>
 <div id="app">
   <header>
     <div>
       <h1>Trento a Natale</h1>
-      <div class="sub" id="progress">Visitati 0 di 0</div>
+      <div class="sub"><span class="names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.500-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.500-8 11-8 11z"/></svg>Damiano &amp; Arianna</span> · <span id="progress">Visitati 0 di 0</span></div>
     </div>
     <button class="btn" id="btnList" type="button">Elenco</button>
   </header>
 
   <style>
   #mapwrap{position:relative;flex:1;min-height:0}
-  #map{position:absolute;inset:0;background:var(--land);font-family:var(--f)}
+  #map{position:absolute;inset:0;background:var(--land);font-family:var(--f);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .hit{width:44px;height:44px;display:grid;place-items:center}
   .leaflet-container{background:var(--land)}
   #banner{position:absolute;z-index:500;left:10px;right:10px;top:10px;display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 12px;font-size:13px;box-shadow:0 2px 10px #0003}
-  #banner button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+  #banner button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
   #banner[hidden]{display:none}
-  #fab{position:absolute;z-index:500;right:12px;bottom:14px;display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 12px #0005;cursor:pointer}
+  #fab{position:absolute;z-index:500;right:12px;bottom:14px;display:flex;align-items:center;gap:8px;padding:14px 20px;min-height:48px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 12px #0005;cursor:pointer}
   #fab i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #fff5}
   #north{position:absolute;z-index:500;left:12px;bottom:18px;width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font:700 13px var(--f);color:var(--muted)}
-  .pin{display:grid;place-items:center;color:#fff;font:700 13px/1 var(--f);box-shadow:0 1px 5px #0007;border:2px solid #fff;box-sizing:border-box}
+  .pin{position:relative;display:grid;place-items:center;color:#fff;font:700 13px/1 var(--f);box-shadow:0 1px 5px #0007;border:2px solid #fff;box-sizing:border-box}
+  .pin svg{width:var(--ic);height:var(--ic);flex:none}
+  svg.ic .f{fill:var(--c)}
+  .pin u{position:absolute;right:-7px;top:-7px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#fff;color:#222;border:1px solid #0004;font:700 10px/15px var(--f);text-align:center;text-decoration:none}
+  .pin.v svg{display:none}
   .pin b{font-weight:700}
-  .pin.p{width:36px;height:36px;border-radius:50%;background:var(--red);font-size:15px}
-  .pin.s{width:28px;height:28px;border-radius:9px;background:var(--plum);font-size:11px}
-  .pin.e{width:26px;height:26px;border-radius:6px;background:var(--navy);font-size:12px}
-  .pin.t{width:24px;height:24px;border-radius:50%;background:var(--amber);font-size:11px}
+  .pin.p{width:42px;height:42px;border-radius:50%;background:var(--red)}
+  .pin.s{width:34px;height:34px;border-radius:11px;background:var(--plum)}
+  .pin.e{width:30px;height:30px;border-radius:8px;background:var(--navy)}
+  .pin.t{width:28px;height:28px;border-radius:50%;background:var(--amber)}
   .pin.h{width:44px;height:26px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:11px}
   .pin.v{background:var(--green)}.pin.v b{display:none}.pin.v::after{content:"\2713";font-size:16px}
   .pin.h.v::after{content:none}
@@ -67,13 +76,13 @@ header .sub{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeri
   .st{fill:none;stroke:var(--street);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
   .st.big{stroke-width:22}
   .route{fill:none;stroke:var(--amber);stroke-width:5;stroke-dasharray:14 9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-  .lb{fill:var(--lbl);font-size:17px;font-weight:700;text-anchor:middle}
-  .lb.big{font-size:23px}
-  .lb.sm{font-size:14px;font-weight:500}
+  .lb{fill:var(--lbl);font-size:20px;font-weight:700;text-anchor:middle}
+  .lb.big{font-size:27px}
+  .lb.sm{font-size:17px;font-weight:500}
   </style>
   <div id="mapwrap">
     <div id="map" aria-label="Mappa di Trento"></div>
-    <div id="banner" role="status"><span id="bannerText">Cerco la tua posizione…</span><button type="button" id="btnHome">Segna a mano</button></div>
+    <div id="banner" role="status" hidden><span id="bannerText"></span><button type="button" id="btnHome">Segna a mano</button></div>
     <div id="north" aria-hidden="true">N</div>
     <button id="fab" type="button"><i></i>Io sono qui</button>
   </div>
@@ -81,7 +90,8 @@ header .sub{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeri
   <style>
   #sheet{background:var(--surface);border-top:1px solid var(--line);padding:12px 16px 12px;max-height:46%;overflow:auto;box-shadow:0 -4px 14px #0002}
   #sheet[hidden]{display:none}
-  #sheet .tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:2px 10px;margin-bottom:6px}
+  #sheet .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:2px 10px;margin-bottom:6px}
+  #sheet .tag svg{width:16px;height:16px}
   #sheet h2{margin:0 0 2px;font:700 18px/1.2 var(--fd);text-wrap:balance}
   #sheet .where{color:var(--muted);font-size:14px;margin-bottom:8px}
   #sheet dl{margin:0 0 10px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
@@ -95,7 +105,7 @@ header .sub{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeri
   <style>
   #bar{display:flex;gap:8px;overflow-x:auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);scrollbar-width:none}
   #bar::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:40px;color:var(--muted)}
+  .chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;cursor:pointer;min-height:44px;color:var(--muted)}
   .chip i{width:12px;height:12px;border-radius:4px;background:var(--line)}
   .chip[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
   .chip[data-k="see"][aria-pressed="true"] i{background:var(--plum)}
@@ -118,11 +128,12 @@ header .sub{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeri
 #list .top h2{margin:0;font:700 18px var(--fd)}
 #listBody{overflow:auto;padding:4px 16px calc(24px + env(safe-area-inset-bottom))}
 #listBody h3{font:700 13px var(--f);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 6px}
-.item{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
-.item .chk{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:20px;color:#fff;cursor:pointer;display:grid;place-items:center}
+.item{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.item .chk{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:20px;color:#fff;cursor:pointer;display:grid;place-items:center}
 .item .chk.on{background:var(--green);border-color:var(--green)}
 .item .nm{background:none;border:0;text-align:left;padding:0;cursor:pointer;font-weight:700;font-size:15px;line-height:1.25}
 .item .meta{font-size:13px;color:var(--muted)}
+.item .ico svg{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
 .item .dist{font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .item.done .nm{text-decoration:line-through;color:var(--muted)}
 </style>
@@ -268,12 +279,36 @@ var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1900" preserv
 var svgEl=document.importNode(new DOMParser().parseFromString(svg,"image/svg+xml").documentElement,true);
 L.svgOverlay(svgEl,BOUNDS,{interactive:false}).addTo(map);
 
+var ICONS={
+ stall:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+ skate:'<path d="M8 3v10h8c2.2 0 4 1.5 4 4v1H5v-5"/><path d="M4 21h16"/>',
+ wheel:'<circle cx="12" cy="10" r="7"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5 7 15"/><path d="m8 21 4-11 4 11"/>',
+ sparkle:'<path class="f" d="M12 2.5l2 7.5 7.5 2-7.5 2-2 7.5-2-7.5-7.5-2 7.5-2z"/>',
+ heart:'<path class="f" d="M12 21s-8-5.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 11-8 11z"/>',
+ nativity:'<path class="f" d="M12 2l2.1 4.4 4.9.7-3.5 3.4.8 4.8L12 13.600l-4.300 2.300.8-4.800L5 7.100l4.900-.7z"/><path d="M4 21l8-4.500L20 21z"/>',
+ stamp:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6.5L20.5 7"/>',
+ lantern:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.600.5 1 1.2 1 2.1h5c0-.900.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+ tree:'<path class="f" d="M12 2.5 17 9.5h-3l5 7H5l5-7H7z"/><path d="M12 16.5V21"/>',
+ castle:'<path d="M4 20V7h3v3h3V7h4v3h3V7h3v13z"/><path d="M10 20v-5h4v5"/>',
+ train:'<rect x="6" y="3.5" width="12" height="12" rx="3"/><path d="M6 10.5h12"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="14.5" cy="19" r="1.5"/>',
+ masks:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1.6 2 5.4 2 7 0M9 9.5h.01M15 9.5h.01"/>',
+ wine:'<path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M12 13v7M8.5 21h7"/>',
+ church:'<path d="M12 2v4M10 4h4"/><path d="M6 20V11l6-5 6 5v9z"/><path d="M10 20v-5h4v5"/>',
+ ruins:'<path d="M5 5h14M6.5 8h11M9 8v11M15 8v11M5 21h14"/>',
+ tower:'<path d="M9 21V9l3-5 3 5v12z"/><path d="M12 21v-5"/>',
+ flask:'<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5-10V3"/>',
+ cable:'<path d="M3 5l18 4"/><path d="M12 7v3.5"/><rect x="7.5" y="10.5" width="9" height="8" rx="1.5"/>',
+ fork:'<path d="M7 3v7M5 3v5a2 2 0 0 0 4 0V3M7 10v11"/><path d="M17 21V3c-2.5 1.5-3.5 5-3.5 8H17"/>'
+};
+var ICMAP={p1:"tree",p2:"stall",p3:"stall",p4:"skate",p5:"wheel",p6:"sparkle",p7:"heart",p8:"nativity",p9:"stamp",p10:"lantern",p12:"castle",s11:"tree",s13:"wine",s14:"masks",s15:"masks",sd:"church",ss:"ruins",st:"tower",sm:"flask",sf:"cable"};
+function iconSvg(k,color){return ICONS[k]?'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="--c:'+color+';stroke:'+color+'" aria-hidden="true">'+ICONS[k]+'</svg>':""}
 function iconFor(p){
- var sz=p.cat==="p"?36:p.cat==="s"?28:p.cat==="e"?26:24;
- var lbl=p.n!=null?String(p.n):(p.g||"");
- return L.divIcon({className:"",html:'<div class="pin '+p.cat+(isV(p)?" v":"")+'"><b>'+lbl+"</b></div>",iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+ var sz=p.cat==="p"?42:p.cat==="s"?34:p.cat==="e"?30:28,ic=Math.round(sz*0.56);
+ var badge=p.n!=null?"<u>"+p.n+"</u>":"";
+ return L.divIcon({className:"",html:'<div class="hit"><div class="pin '+p.cat+(isV(p)?" v":"")+'" style="--ic:'+ic+'px">'+iconSvg(p.ic,"#fff")+badge+"</div></div>",iconSize:[44,44],iconAnchor:[22,22]});
 }
 P.forEach(function(p){
+ p.ic=ICMAP[p.id]||(p.cat==="e"?"fork":"train");
  p.m=L.marker(LL(p.x,p.y),{icon:iconFor(p),keyboard:true,title:p.name,zIndexOffset:p.cat==="p"?600:p.cat==="s"?300:p.cat==="t"?0:100});
  p.m.on("click",function(){openSheet(p)});
 });
@@ -299,13 +334,13 @@ function progress(){
  var all={},done=0,tot=0;
  P.forEach(function(p){if(p.cat==="e")return;var k=vid(p);if(all[k])return;all[k]=1;tot++;if(visited.has(k))done++});
  var eat=P.filter(function(p){return p.cat==="e"&&isV(p)}).length;
- $("#progress").textContent="Visitati "+done+" di "+tot+(eat?" · Locali provati "+eat:"")+" · salvato su questo dispositivo";
+ $("#progress").textContent="Visitati "+done+" di "+tot+(eat?" · Locali provati "+eat:"")+"";
 }
 
 /* ---------- scheda ---------- */
 function openSheet(p){
  openId=p.id;var sh=$("#sheet");sh.hidden=false;sh.textContent="";
- var tag=el("span","tag",CATLBL[p.cat]+(p.n!=null?" · n. "+p.n:""));tag.style.background=CATCOL[p.cat];sh.appendChild(tag);
+ var tag=el("span","tag");tag.innerHTML=iconSvg(p.ic,"#fff");tag.appendChild(document.createTextNode(CATLBL[p.cat]+(p.n!=null?" · n. "+p.n:"")));tag.style.background=CATCOL[p.cat];sh.appendChild(tag);
  sh.appendChild(el("h2",null,p.name));sh.appendChild(el("div","where",p.where));
  var dl=el("dl");
  function row(a,b,c){dl.appendChild(el("dt",null,a));var dd=el("dd",c||null,b);dl.appendChild(dd);return dd}
@@ -339,7 +374,7 @@ function renderList(){
   if(c==="e"&&!ui.eat)return;if(c==="s"&&!ui.see)return;if(c==="t"&&!ui.train)return;
   var arr=P.filter(function(p){return p.cat===c&&!(ui.hideV&&isV(p))});
   if(c==="t"){var seen={};arr=arr.filter(function(p){if(seen[vid(p)])return false;seen[vid(p)]=1;return true});
-   arr=[{id:"trenino",vid:"trenino",cat:"t",name:"Trenino di Natale",where:"5 fermate, un treno ogni 20 minuti",x:822,y:540,s:"train",_t:1}]}
+   arr=[{id:"trenino",vid:"trenino",cat:"t",ic:"train",name:"Trenino di Natale",where:"5 fermate, un treno ogni 20 minuti",x:822,y:540,s:"train",_t:1}]}
   arr.sort(function(a,b2){return distM(a)-distM(b2)});
   if(!arr.length)return;
   b.appendChild(el("h3",null,CATLBL[c]));
@@ -347,7 +382,7 @@ function renderList(){
    var it=el("div","item"+(isV(p)?" done":""));
    var ck=el("button","chk"+(isV(p)?" on":""),isV(p)?"✓":"");ck.type="button";ck.setAttribute("aria-label",(isV(p)?"Rimuovi visitato: ":"Segna visitato: ")+p.name);
    ck.onclick=function(){setV(vid(p));renderAll()};
-   var mid=el("div");var nm=el("button","nm",(p.n!=null?p.n+". ":"")+p.name);nm.type="button";
+   var mid=el("div");var nm=el("button","nm");nm.type="button";var ico=el("span","ico");ico.innerHTML=iconSvg(p.ic||"train",CATCOL[p.cat]);nm.appendChild(ico);nm.appendChild(document.createTextNode((p.n!=null?p.n+". ":"")+p.name));
    nm.onclick=function(){$("#list").hidden=true;setTimeout(function(){map.invalidateSize();var real=p._t?P.filter(function(x){return x.id==="trenino"})[0]:p;if(!map.hasLayer(real.m)&&shown(real))real.m.addTo(map);map.setView(LL(real.x,real.y),0.25);openSheet(real)},40)};
    mid.appendChild(nm);
    var meta=p.s?statusOf(p):null;
@@ -361,7 +396,8 @@ function renderList(){
 
 /* ---------- posizione ---------- */
 function ll2px(lat,lon){return {x:835+(lon-11.1213)*85770,y:1160-(lat-46.0670)*123550}}
-function banner(t,showHome){$("#bannerText").textContent=t;$("#btnHome").style.display=showHome?"":"none"}
+function hideBanner(){$("#banner").hidden=true}
+function banner(t,showHome){$("#banner").hidden=false;$("#bannerText").textContent=t;$("#btnHome").style.display=showHome?"":"none"}
 function setPos(x,y,acc,isLive){
  pos={x:x,y:y};live=isLive;
  var ll=LL(x,y);
@@ -378,18 +414,18 @@ function onPos(g){
  var q=ll2px(g.coords.latitude,g.coords.longitude);
  if(!inBox(q.x,q.y)){live=false;banner("Sei fuori dalla zona della mappa (Trento centro).",true);return}
  var wasLive=live;setPos(q.x,q.y,g.coords.accuracy,true);placing=false;
- banner("Posizione live, precisione circa "+Math.round(g.coords.accuracy)+" m",false);
+ hideBanner();
  if(firstFix||!wasLive){firstFix=false;map.flyTo(LL(q.x,q.y),Math.max(map.getZoom(),0),{duration:.8})}
 }
 function onErr(e){
  if(live)return;
- banner((e&&e.code===1?"Permesso di posizione negato: in Safari tocca aA, poi Impostazioni sito web, Posizione, Consenti. ":"Posizione non disponibile. ")+"Oppure segna il punto a mano.",true);
+ banner("Posizione non disponibile. Consentila in Safari (aA, Impostazioni sito web) o segna il punto a mano.",true);
 }
 var watchId=null;
 function startGeo(){
  if(watchId!=null)return;
  if(!("geolocation" in navigator)){onErr({code:0});return}
- try{watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:4000,timeout:25000})}catch(e){onErr({code:1})}
+ try{watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:25000})}catch(e){onErr({code:1})}
 }
 function locate(){
  if(live&&pos){map.flyTo(LL(pos.x,pos.y),Math.max(map.getZoom(),0.25),{duration:.6});return}
@@ -418,8 +454,9 @@ setInterval(function(){if(openId){var o=P.filter(function(z){return z.id===openI
 refreshMarkers();progress();
 setTimeout(function(){
  map.invalidateSize();
- map.fitBounds(L.latLngBounds(LL(560,1560),LL(1360,480)),{animate:false});
+ var W=$("#map").clientWidth;map.setView(LL(910,1010),W<600?-0.6:-0.9,{animate:false});
  startGeo();
+ setTimeout(function(){if(!live&&!pos&&$("#banner").hidden)banner("Non riesco a trovarti. Controlla il permesso di posizione o segna il punto a mano.",true)},15000);
 },60);
 })();
 </script>

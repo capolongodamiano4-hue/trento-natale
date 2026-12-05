@@ -135,6 +135,37 @@ body.tall #loc{opacity:0;pointer-events:none}
 </section>
 <div id="probe" style="position:fixed;left:0;top:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)"></div>
 
+<style id="lg">
+/* Liquid Glass leggero: pannello flottante, bordo luminoso, capsule tinte; palette natalizia invariata. */
+:root{--gl:rgba(255,255,255,.42);--sheet:rgba(251,248,239,.56);--cell:rgba(255,255,255,.52);--rim:rgba(255,255,255,.95);--glassline:rgba(255,255,255,.75)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gl:rgba(255,255,255,.13);--sheet:rgba(14,28,22,.54);--cell:rgba(255,246,220,.1);--rim:rgba(255,255,255,.4);--glassline:rgba(255,255,255,.22)}}
+:root[data-theme="dark"]{--gl:rgba(255,255,255,.13);--sheet:rgba(14,28,22,.54);--cell:rgba(255,246,220,.1);--rim:rgba(255,255,255,.4);--glassline:rgba(255,255,255,.22)}
+.glass{-webkit-backdrop-filter:blur(30px) saturate(190%) brightness(1.04);backdrop-filter:blur(30px) saturate(190%) brightness(1.04)}
+#sheet{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));border-radius:34px;border:0;background-image:none;box-shadow:0 14px 44px rgba(20,40,30,.24),0 2px 8px rgba(20,40,30,.1)}
+#sheet::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;z-index:2;background:linear-gradient(150deg,var(--rim),rgba(255,255,255,0) 34%,rgba(255,255,255,0) 66%,var(--rim));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#sheet::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:radial-gradient(130% 55% at 18% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 62%)}
+#dz,#sbody{position:relative;z-index:1}
+#grab i{background:var(--glassline);width:40px}
+#sbody{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.group{border-radius:24px;background:var(--cell);box-shadow:inset 0 0 0 .5px var(--glassline),inset 0 1px 0 var(--rim),0 1px 3px rgba(20,40,30,.06)}
+.lrow{padding-left:14px}.lrow+.lrow::before{left:62px;right:14px;background:var(--glassline)}
+.lead,.ptag{position:relative}
+.lead::after,.ptag::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 58%)}
+.lead{border-radius:11px;box-shadow:inset 0 .5px 0 rgba(255,255,255,.6),0 1px 3px rgba(0,0,0,.18)}
+.chip{height:42px;border-radius:21px;background:var(--gl);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 .5px var(--glassline)}
+.chip.on{background-color:var(--c);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 56%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.1),0 3px 10px rgba(20,40,30,.2)}
+.pbtn{height:54px;border-radius:27px;background-image:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 56%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px rgba(27,106,69,.35)}
+.pbtn.ok{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px rgba(52,199,89,.35)}
+.pbtn.alt{background-color:var(--gl);background-image:none;box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 .5px var(--glassline)}
+.xbtn{background:var(--gl);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 .5px var(--glassline)}
+.sw{box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.vck i{border-color:rgba(60,80,70,.38)}
+#loc{width:56px;height:56px;border-radius:28px;bottom:calc(var(--sh,150px) + max(8px,env(safe-area-inset-bottom)) + 14px);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 .5px var(--glassline),0 10px 28px rgba(20,40,30,.24)}
+#toast{border-radius:28px;box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 .5px var(--glassline),0 12px 32px rgba(20,40,30,.24)}
+#toast button{border-radius:21px;background:var(--gl);box-shadow:inset 0 1px 0 var(--rim)}
+.lblme{box-shadow:inset 0 1px 0 var(--rim),0 2px 8px rgba(0,0,0,.2)}
+@media (min-width:700px){#sheet{left:12px;right:auto;width:400px;bottom:12px}}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){

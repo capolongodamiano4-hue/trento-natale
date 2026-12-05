@@ -166,6 +166,9 @@ body.tall #loc{opacity:0;pointer-events:none}
 .lblme{box-shadow:inset 0 1px 0 var(--rim),0 2px 8px rgba(0,0,0,.2)}
 @media (min-width:700px){#sheet{left:12px;right:auto;width:400px;bottom:12px}}
 </style>
+<style>.meW{position:relative;width:22px;height:22px}
+.cone{position:absolute;left:-49px;top:-49px;width:120px;height:120px;pointer-events:none;opacity:0;transition:opacity .35s;transform-origin:50% 50%;will-change:transform}
+.cone.on{opacity:1}.cone svg{display:block;width:120px;height:120px;overflow:visible}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
@@ -498,13 +501,43 @@ function hideToast(){clearTimeout(toastTimer);$("#toast").hidden=true}
 function startPlacing(){placing=true;toast("Tocca la mappa nel punto in cui ti trovi.","Annulla",function(){placing=false;hideToast()})}
 function failToast(){toast("Posizione non disponibile. Controlla il permesso in Safari.","Segna a mano",startPlacing)}
 
+/* ---------- direzione (bussola) ---------- */
+var hd=null,hdShown=null,compass=false,hdT=0;
+function applyHd(){
+ if(!meM||hdShown==null)return;var el=meM.getElement&&meM.getElement();if(!el)return;
+ var c=el.querySelector(".cone");if(!c)return;c.style.transform="rotate("+hdShown+"deg)";c.classList.add("on")
+}
+function setHd(v){
+ v=((v%360)+360)%360;
+ if(hdShown==null){hdShown=v}else{var d=((v-hdShown+540)%360)-180;if(Math.abs(d)<2)return;hdShown=hdShown+d*0.35}
+ applyHd()
+}
+function onOri(e){
+ var now=Date.now();if(now-hdT<60)return;
+ var v=null;
+ if(typeof e.webkitCompassHeading==="number"&&!isNaN(e.webkitCompassHeading))v=e.webkitCompassHeading;
+ else if(e.type==="deviceorientationabsolute"&&e.alpha!=null)v=360-e.alpha;
+ if(v==null)return;hdT=now;compass=true;setHd(v)
+}
+var oriOn=false;
+function startCompass(){
+ if(oriOn)return;
+ try{
+  if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
+   DeviceOrientationEvent.requestPermission().then(function(r){if(r==="granted"){oriOn=true;window.addEventListener("deviceorientation",onOri,true)}}).catch(function(){})
+  }else{oriOn=true;window.addEventListener("deviceorientationabsolute",onOri,true);window.addEventListener("deviceorientation",onOri,true)}
+ }catch(e){}
+}
+document.addEventListener("click",startCompass,true);
+document.addEventListener("touchend",startCompass,true);
+
 /* ---------- posizione ---------- */
 function ll2px(lat,lon){return {x:835+(lon-11.1213)*85770,y:1160-(lat-46.0670)*123550}}
 function setPos(x,y,acc,isLive){
  pos={x:x,y:y};live=isLive;$("#loc").classList.toggle("live",isLive);
  var ll=LL(x,y);
  if(!meM){
-  meM=L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="me"><span class="lblme">Io sono qui</span></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:2000,draggable:!isLive,keyboard:false}).addTo(map);
+  meM=L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="meW"><div class="cone"><svg viewBox="0 0 120 120"><defs><radialGradient id="cg" gradientUnits="userSpaceOnUse" cx="60" cy="60" r="56"><stop offset="0.15" stop-color="#007aff" stop-opacity=".62"/><stop offset="1" stop-color="#007aff" stop-opacity="0"/></radialGradient></defs><path d="M60 60 L30.3 12.5 A56 56 0 0 1 89.7 12.5 Z" fill="url(#cg)"/></svg></div><div class="me"><span class="lblme">Io sono qui</span></div></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:2000,draggable:!isLive,keyboard:false}).addTo(map);applyHd();
   meM.on("dragend",function(){var q=meM.getLatLng();pos={x:q.lng,y:-q.lat};live=false;render()});
  }else{meM.setLatLng(ll);if(meM.dragging){if(isLive)meM.dragging.disable();else meM.dragging.enable()}}
  if(acc&&isLive){var r=Math.max(acc/MPP,6);if(!accC)accC=L.circle(ll,{radius:r,color:"#007aff",weight:1,fillOpacity:.12,interactive:false}).addTo(map);else{accC.setLatLng(ll);accC.setRadius(r)}}
@@ -515,7 +548,7 @@ function inBox(x,y){return x>-150&&x<1650&&y>-150&&y<2050}
 function onPos(g){
  var q=ll2px(g.coords.latitude,g.coords.longitude);
  if(!inBox(q.x,q.y)){live=false;toast("Sei fuori dalla zona della mappa (Trento centro).","Segna a mano",startPlacing);return}
- var was=live;setPos(q.x,q.y,g.coords.accuracy,true);placing=false;hideToast();
+ var was=live;if(!compass&&g.coords.heading!=null&&!isNaN(g.coords.heading)&&g.coords.speed>0.6)setHd(g.coords.heading);setPos(q.x,q.y,g.coords.accuracy,true);placing=false;hideToast();
  if(firstFix||!was){firstFix=false;map.flyTo(LL(q.x,q.y),Math.max(map.getZoom(),0),{duration:.8})}
 }
 function onErr(){if(live)return;failToast()}

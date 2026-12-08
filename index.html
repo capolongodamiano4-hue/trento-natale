@@ -245,12 +245,13 @@ body.tall #loc{opacity:0;pointer-events:none}
 .sth.v rect.b{fill:#2fb457}.sth.v polygon.r{fill:#23913f}.sth.dim{opacity:.2}.sth.sel rect.b,.sth.sel polygon.r{stroke:var(--gold);stroke-width:3}
 .sth{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </style>
+<style>.casa{position:relative;width:22px;height:22px}.casa i{position:absolute;inset:0;border-radius:50%;background:#c8941f;border:3px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.38)}.casa span{position:absolute;right:14px;top:-9px;padding:3px 9px;border-radius:11px;font:700 12px var(--font);color:#fff;background:#1b6a45;box-shadow:0 1px 5px rgba(0,0,0,.32);white-space:nowrap;border:1px solid rgba(255,255,255,.55)}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
 "use strict";
 var MPP=0.9,WALK=75,DETOUR=1.25;
-var HOME={x:848,y:1160};
+var HOME={x:936,y:1085};
 var $=function(s){return document.querySelector(s)};
 function h(t,c,kids){var e=document.createElement(t);if(c)e.className=c;(kids||[]).forEach(function(k){if(k==null)return;e.appendChild(typeof k==="string"?document.createTextNode(k):k)});return e}
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -596,7 +597,7 @@ function toast(text,btn,fn,auto){
 }
 function hideToast(){clearTimeout(toastTimer);$("#toast").hidden=true}
 function startPlacing(){placing=true;toast("Tocca la mappa nel punto in cui ti trovi.","Annulla",function(){placing=false;hideToast()})}
-function failToast(){toast("Posizione non disponibile. Controlla il permesso in Safari.","Segna a mano",startPlacing)}
+function failToast(){}
 
 /* ---------- direzione (bussola) ---------- */
 var hd=null,hdShown=null,compass=false,hdT=0;
@@ -644,7 +645,7 @@ function setPos(x,y,acc,isLive){
 function inBox(x,y){return x>-150&&x<1650&&y>-150&&y<2050}
 function onPos(g){
  var q=ll2px(g.coords.latitude,g.coords.longitude);
- if(!inBox(q.x,q.y)){live=false;toast("Sei fuori dalla zona della mappa (Trento centro).","Segna a mano",startPlacing);return}
+ if(!inBox(q.x,q.y)){live=false;return}
  var was=live;if(!compass&&g.coords.heading!=null&&!isNaN(g.coords.heading)&&g.coords.speed>0.6)setHd(g.coords.heading);setPos(q.x,q.y,g.coords.accuracy,true);placing=false;hideToast();
  if(firstFix||!was){firstFix=false;map.flyTo(LL(q.x,q.y),Math.max(map.getZoom(),0),{duration:.8})}
 }
@@ -891,6 +892,8 @@ function stRender(){
  }else cd.hidden=true;
 }
 
+/* ---------- casa ---------- */
+L.marker(LL(HOME.x,HOME.y),{icon:L.divIcon({className:"",html:'<div class="casa"><i></i><span>Casa</span></div>',iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,keyboard:false,zIndexOffset:400}).addTo(map);
 /* ---------- avvio ---------- */
 render();
 requestAnimationFrame(function(){
